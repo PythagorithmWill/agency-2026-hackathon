@@ -122,6 +122,11 @@ async function withCanonical<T>(fast: () => Promise<T>, slow: () => Promise<T>):
 export const FED_FY_SQL = `(EXTRACT(YEAR FROM agreement_start_date::date)::int +
          CASE WHEN EXTRACT(MONTH FROM agreement_start_date::date) >= 4 THEN 1 ELSE 0 END)`;
 
+/** The federal fiscal year (April to March, named by its end) that `now` falls in. */
+export function currentFederalFy(now = new Date()): number {
+  return now.getUTCFullYear() + (now.getUTCMonth() >= 3 ? 1 : 0);
+}
+
 /* ─── corpus as-of date ──────────────────────────────────────────── */
 
 let corpusAsOfCache: { value: string; fetchedAt: number } | null = null;
@@ -619,7 +624,8 @@ export async function loadTemporalSeriesFed(opts: {
       programCount: Number(row.program_count) || 0,
       agreementCount: Number(row.agreement_count) || 0,
     }))
-    .filter((p) => p.fy >= 2000 && p.fy <= 2100);
+    // A few agreements are published years before they start; the series ends at the current fiscal year.
+    .filter((p) => p.fy >= 2000 && p.fy <= currentFederalFy());
 
   return {
     bySeries: opts.department

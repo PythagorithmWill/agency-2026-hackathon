@@ -226,3 +226,21 @@ information licensed under the Open Government Licence – Canada"
 Lobbyists data, when loaded, is subject to the Office of the Commissioner of
 Lobbying Open Data Licence Agreement
 (https://lobbycanada.gc.ca/en/open-data/open-data-licence-agreement/).
+
+## Federal grants and contributions refresh (`fed.grants_contributions`)
+
+Last refreshed 2026-12-26: 1,383,317 records in the feed, 57,610 new, 1,388,930 rows held. The refresh is
+run by hand, about once a quarter. Steps, from the upstream `FED/` directory with these scripts copied in:
+
+1. `scripts/ingest/fed/fetch-grants.js`: every page of the open.canada.ca feed. It replaces the upstream
+   `npm run fetch`, which since the feed's limit fell to 1,000 records a page stops after 2,000 records and
+   reports success.
+2. `scripts/ingest/fed/fed-merge.js`, then the upstream `npm run fix-quality`: adds new records only.
+3. `scripts/ingest/fed/hold-running-totals.sql`: moves 1,105 records (Indigenous Services, 973;
+   Crown-Indigenous Relations, 132) to `fed.grants_contributions_held`. Since 2026-27 Q1 these two
+   departments publish an amendment's value as the agreement's running total instead of the amount added,
+   so counting them with the earlier records would count about $80B twice. Until the totals follow the new
+   basis, those agreements stand at the value published through 2025-26 Q4.
+4. `scripts/refresh-derived.ts`, then `scripts/build-snapshot.ts`. Compare the new snapshot's totals with the
+   published one before committing it. Do not run `augment-snapshot.ts` afterwards: it replaces the pattern
+   lists from `app.pattern_matches` with shorter live results.
